@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f7f8f5" />
+    <meta
+      name="description"
+      content="课间口袋按步行、排队和办理时间倒推校园路线。改一改排队时长，看看该跳过哪一站。"
+    />
+    <title>课间口袋 · BellPocket</title>
+    <link rel="icon" href="mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="planner.js"></script>
+    <script defer src="campus.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="shell">
+        <div class="brand">
+          <img width="42" height="42" alt="" src="mark.svg" />课间口袋 <span lang="en">BellPocket</span>
+        </div>
+        <nav aria-label="工具">
+          <button id="guide-open" class="plain">使用说明</button>
+          <button id="edit-open" class="light">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+              <circle cx="9" cy="6" r="2" />
+              <circle cx="15" cy="12" r="2" />
+              <circle cx="8" cy="18" r="2" /></svg
+            >编辑校区
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main class="shell">
+      <div class="headline" id="settings">
+        <h1>课间 <em id="gap">30</em> 分钟，能做什么？</h1>
+        <button class="plain reset" id="reset">恢复示例</button>
+      </div>
+      <div class="columns">
+        <section class="paper settings" aria-labelledby="plan-title">
+          <div class="section-head">
+            <h2 id="plan-title">安排课间</h2>
+            <span class="sync" id="save-state">仅存本机</span>
+          </div>
+          <div class="row">
+            <label>出发时间<input id="start" type="time" required /></label>
+            <label>上课时间<input id="end" type="time" required /></label>
+          </div>
+          <div class="row">
+            <label>从哪里走<select id="from"></select></label>
+            <label>到哪里上课<select id="to"></select></label>
+          </div>
+          <div class="buffer">
+            <label for="buffer">提前到教室</label><output id="buffer-label" for="buffer"></output>
+          </div>
+          <input type="range" min="0" max="20" step="1" id="buffer" />
+          <label class="checkline"
+            ><input type="checkbox" id="slow" />慢走模式<span>每段多算 25%</span></label
+          >
+          <div class="divider"></div>
+          <div class="section-head tasks-head">
+            <h2>顺路做点事</h2>
+            <span>点星标优先</span>
+          </div>
+          <div id="tasks"></div>
+          <a class="jump" href="#receipt" id="to-receipt">查看路线票 ↓</a>
+        </section>
+        <div class="center">
+          <section class="paper map" aria-label="路线示意">
+            <div class="map-head">
+              <span id="campus"></span><span class="map-key"><i></i>推荐路线</span>
+            </div>
+            <div id="map"></div>
+            <div class="map-footer" id="path"></div>
+          </section>
+          <section class="paper delay">
+            <div class="section-head">
+              <h2>如果多排一会儿？</h2>
+              <button class="plain" id="delay-clear">清零</button>
+            </div>
+            <div class="delay-inputs">
+              <select id="delay-at" aria-label="模拟排队的事项"></select>
+              <input type="range" min="0" max="20" step="1" id="delay" aria-label="额外排队分钟数" />
+              <output id="extra" for="delay"></output>
+            </div>
+            <p id="effect"></p>
+          </section>
+        </div>
+        <section class="paper receipt" id="receipt" aria-labelledby="result-title" tabindex="-1">
+          <div class="stub">
+            <div class="section-head">
+              <h2 id="result-title">我的路线票</h2>
+              <span lang="en">BELL / 01</span>
+            </div>
+            <div id="summary" aria-live="polite"></div>
+          </div>
+          <div class="timeline" id="timeline"></div>
+          <div id="skipped"></div>
+          <div class="ticket-actions">
+            <button class="main-action" id="copy">复制路线票</button>
+            <button class="light" id="download">下载</button>
+          </div>
+          <p class="fine" id="disclaimer">按手填时间估算，不含实时路况。</p>
+          <a class="jump" href="#settings">返回调整安排 ↑</a>
+        </section>
+      </div>
+      <footer>
+        <span>校园示意图 · 仅表示连通关系，不按比例</span
+        ><a href="https://github.com/Lihuad421/bellpocket" rel="noopener noreferrer" target="_blank"
+          >GitHub 源码 ↗</a
+        >
+      </footer>
+    </main>
+    <dialog id="guide" aria-labelledby="guide-heading">
+      <form method="dialog">
+        <div class="section-head">
+          <h2 id="guide-heading">路线票怎么看？</h2>
+          <button class="light">知道了</button>
+        </div>
+        <h3>01　先留出进教室的时间</h3>
+        <p>
+          选择同一天的出发、上课时间。慢走模式把每段路的分钟数乘 1.25 后向上取整。起点和终点可以相同。
+        </p>
+        <h3>02　勾选想做的事，星标一件优先项</h3>
+        <p>
+          如果时间允许，先保留星标，再尽量多做事。件数相同时，先选到达更早的路线，再选少走路的。经过一家店不等于在那里停留。
+        </p>
+        <h3>03　看时间决定要不要等</h3>
+        <p>
+          “最晚轮到你”已扣除办理用时和后面所有行程。过了这个点还没轮到，就跳过这一站。所有站共享同一份机动时间，已经花掉的时间不能在下一站再用。
+        </p>
+        <h3>04　换成自己的校区</h3>
+        <p>
+          示例地点和时长均为虚构。用「编辑校区」替换名称和步行时间。地图只是一张固定结构的示意图。仅在当前浏览器保存，下载的路线票会带上你填写的名称。
+        </p>
+      </form>
+    </dialog>
+    <dialog id="editor" aria-labelledby="editor-heading">
+      <form id="map-form">
+        <div class="section-head">
+          <h2 id="editor-heading">编辑校区</h2>
+          <button type="button" id="cancel-edit" class="plain">取消</button>
+        </div>
+        <p>保留七个地标与十一条双向小路，替换为你熟悉的地点和时长。所有时间单位均为分钟。</p>
+        <div id="edit-fields"></div>
+        <p id="edit-error" role="alert"></p>
+        <button type="submit" class="main-action">保存并重新规划</button>
+      </form>
+    </dialog>
+    <dialog id="reset-dialog" aria-labelledby="reset-title">
+      <form method="dialog">
+        <h2 id="reset-title">恢复晴川校区示例？</h2>
+        <p>在本机替换当前校区和课间安排。已下载的路线票不受影响。</p>
+        <div class="row">
+          <button value="no" class="light">保留当前</button
+          ><button value="yes" class="main-action">恢复示例</button>
+        </div>
+      </form>
+    </dialog>
+    <div role="status" id="toast"></div>
+  </body>
+</html>
